@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -36,14 +39,21 @@ jobs:
           fi
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found in $SDK_DIR/cmdline-tools"
-            exit 1
+          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Using sdkmanager: $SDKMANAGER"
+            (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+            NEED=""
+            [ ! -d "$SDK_DIR/platform-tools" ] && NEED="$NEED platform-tools"
+            [ ! -d "$SDK_DIR/platforms/android-35" ] && NEED="$NEED platforms;android-35"
+            [ ! -d "$SDK_DIR/build-tools/35.0.0" ] && NEED="$NEED build-tools;35.0.0"
+            if [ -n "$NEED" ]; then
+              echo "Installing missing SDK packages:$NEED"
+              "$SDKMANAGER" --sdk_root="$SDK_DIR" $NEED
+            else
+              echo "All required Android SDK packages are already installed."
+            fi
           fi
-          echo "Using sdkmanager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
@@ -69,6 +79,11 @@ jobs:
           fi
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          if [ -f android/gradle.properties ]; then
+            grep -q "org.gradle.jvmargs" android/gradle.properties \
+              && sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8/' android/gradle.properties \
+              || echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" >> android/gradle.properties
+          fi
 
       - name: Patch Android project with native USB OTG bridge
         run: node android-native/patch-android.mjs
@@ -77,29 +92,53 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "VDX-QRMA.apk"
+      - name: Rename and verify APK
+        run: |
+          APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_SRC"
+          cp "$APK_SRC" "VDX-QRMA.apk"
+          ls -lh "VDX-QRMA.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: VDX-QRMA-APK
-          path: "VDX-QRMA.apk"
+          path: VDX-QRMA.apk
+          if-no-files-found: error
           retention-days: 30
 
       - name: Publish direct APK to GitHub Releases
+        id: publish_release
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git tag -f latest
-          git push origin latest --force
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest "VDX-QRMA.apk" --clobber
+            gh release edit latest \
+              --title "VDX - QRMA (APK Terbaru)" \
+              --notes "Unduh langsung file VDX-QRMA.apk dari bagian Assets (tidak perlu ekstrak ZIP)." \
+              --latest || true
           else
             gh release create latest "VDX-QRMA.apk" \
+              --target "${{ github.sha }}" \
               --title "VDX - QRMA (APK Terbaru)" \
               --notes "Unduh langsung file VDX-QRMA.apk dari bagian Assets (tidak perlu ekstrak ZIP)." \
               --latest
+          fi
+
+      - name: Write download summary
+        if: always()
+        run: |
+          echo "## VDX - QRMA Android APK" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "VDX-QRMA.apk" ]; then
+            echo "- File APK berhasil dibangun: \`VDX-QRMA.apk\`" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ steps.publish_release.outcome }}" = "success" ]; then
+              echo "- **Unduh langsung (tanpa ZIP):** https://github.com/${{ github.repository }}/releases/latest/download/VDX-QRMA.apk" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- APK tersedia di bagian **Artifacts** di halaman run ini (\`VDX-QRMA-APK\`)." >> "$GITHUB_STEP_SUMMARY"
+              echo "- Agar bisa diunduh langsung dari menu **Releases** tanpa login/ZIP, aktifkan: **Settings → Actions → General → Workflow permissions → Read and write permissions**, lalu jalankan ulang workflow ini." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
