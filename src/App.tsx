@@ -189,7 +189,7 @@ export default function App() {
             Aplikasi Ditutup
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-[#a8c8dc]">
-            Sesi VDX Analyzer - QRMA Scan telah dihentikan dan koneksi USB QRMA-999 telah diputus dengan aman.
+            Sesi VDX-QRMA scan telah dihentikan dan koneksi USB QRMA-999 telah diputus dengan aman.
           </p>
           <p className="mt-2 text-xs leading-relaxed text-[#789cb4]">
             Jika tab browser tidak tertutup otomatis karena kebijakan keamanan browser, tekan{' '}
@@ -225,7 +225,7 @@ export default function App() {
       <iframe
         key={sessionKey}
         src="/VDX-ANALYZER.html"
-        title="VDX Analyzer - QRMA Scan"
+        title="VDX-QRMA scan"
         allow="hid; usb; fullscreen; web-share"
         allowFullScreen
         className="h-full w-full border-0"

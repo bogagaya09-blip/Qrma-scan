@@ -68,18 +68,8 @@ jobs:
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
 
-      - name: Declare USB Host OTG feature in AndroidManifest
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ] && ! grep -q "android.hardware.usb.host" "$MANIFEST"; then
-            node -e "
-              const fs = require('fs');
-              const p = '$MANIFEST';
-              let s = fs.readFileSync(p, 'utf8');
-              s = s.replace('<application', '<uses-feature android:name=\"android.hardware.usb.host\" android:required=\"false\" />\n    <application');
-              fs.writeFileSync(p, s);
-            "
-          fi
+      - name: Patch Android project with native USB OTG bridge
+        run: node android-native/patch-android.mjs
 
       - name: Build Debug APK
         working-directory: android
@@ -88,11 +78,11 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk VDX-Analyzer-QRMA-Scan-debug.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk VDX-QRMA-scan-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VDX-Analyzer-QRMA-Scan-APK
-          path: VDX-Analyzer-QRMA-Scan-debug.apk
+          name: VDX-QRMA-scan-APK
+          path: VDX-QRMA-scan-debug.apk
           retention-days: 30
