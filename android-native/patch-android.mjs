@@ -4,10 +4,11 @@ import path from 'path';
 const pkgPath = 'android/app/src/main/java/com/vdx/qrmascan';
 fs.mkdirSync(pkgPath, { recursive: true });
 
-// 1. Copy QrmaUsbBridge.java
+// 1. Copy QrmaUsbBridge.java & QrmaFileBridge.java
 fs.copyFileSync('android-native/QrmaUsbBridge.java', path.join(pkgPath, 'QrmaUsbBridge.java'));
+fs.copyFileSync('android-native/QrmaFileBridge.java', path.join(pkgPath, 'QrmaFileBridge.java'));
 
-// 2. Write MainActivity.java wired with QrmaUsbBridge
+// 2. Write MainActivity.java wired with QrmaUsbBridge and QrmaFileBridge
 const mainActivity = `package com.vdx.qrmascan;
 
 import android.os.Bundle;
@@ -16,12 +17,14 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private QrmaUsbBridge qrmaUsbBridge;
+    private QrmaFileBridge qrmaFileBridge;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         qrmaUsbBridge = new QrmaUsbBridge(this, webView);
+        qrmaFileBridge = new QrmaFileBridge(this, webView);
     }
 
     @Override
@@ -38,6 +41,7 @@ public class MainActivity extends BridgeActivity {
             qrmaUsbBridge.destroy();
             qrmaUsbBridge = null;
         }
+        qrmaFileBridge = null;
         super.onDestroy();
     }
 }
@@ -48,6 +52,30 @@ fs.writeFileSync(path.join(pkgPath, 'MainActivity.java'), mainActivity, 'utf8');
 const xmlDir = 'android/app/src/main/res/xml';
 fs.mkdirSync(xmlDir, { recursive: true });
 fs.copyFileSync('android-native/device_filter.xml', path.join(xmlDir, 'device_filter.xml'));
+
+// 3b. Ensure file_paths.xml allows FileProvider sharing of cache/shared_pdfs/
+const filePathsXml = path.join(xmlDir, 'file_paths.xml');
+if (fs.existsSync(filePathsXml)) {
+  let fp = fs.readFileSync(filePathsXml, 'utf8');
+  if (!fp.includes('shared_pdfs')) {
+    fp = fp.replace(
+      '</paths>',
+      '    <cache-path name="shared_pdfs" path="shared_pdfs/" />\n</paths>'
+    );
+    fs.writeFileSync(filePathsXml, fp, 'utf8');
+    console.log('Added shared_pdfs path to file_paths.xml');
+  }
+} else {
+  const defaultFp = `<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="my_images" path="." />
+    <cache-path name="my_cache_images" path="." />
+    <cache-path name="shared_pdfs" path="shared_pdfs/" />
+</paths>
+`;
+  fs.writeFileSync(filePathsXml, defaultFp, 'utf8');
+  console.log('Created file_paths.xml with shared_pdfs path');
+}
 
 // 4. Patch AndroidManifest.xml (USB Host feature + USB_DEVICE_ATTACHED auto-launch)
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
@@ -100,4 +128,4 @@ if (fs.existsSync(stringsPath)) {
   console.log('Updated strings.xml app_name to VDX-QRMA scan');
 }
 
-console.log('Patched Android project with QrmaUsbBridge, icons, and VDX-QRMA scan name successfully');
+console.log('Patched Android project with QrmaUsbBridge, QrmaFileBridge, icons, and VDX-QRMA scan name successfully');

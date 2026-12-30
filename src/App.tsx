@@ -170,8 +170,56 @@ export default function App() {
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.data && typeof event.data === 'object' && event.data.type === 'VDX_EXIT_APP') {
+      if (!event.data || typeof event.data !== 'object') return;
+      if (event.data.type === 'VDX_EXIT_APP') {
         handleCloseApp();
+        return;
+      }
+      if (event.data.type === 'VDX_SAVE_PDF' && typeof event.data.base64 === 'string') {
+        try {
+          const fname = String(event.data.filename || 'Hasil-QRMA-999.pdf');
+          const bin = atob(event.data.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      if (event.data.type === 'VDX_SHARE_PDF' && typeof event.data.base64 === 'string') {
+        (async () => {
+          const fname = String(event.data.filename || 'Hasil-QRMA-999.pdf');
+          const bin = atob(event.data.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const file = new File([blob], fname, { type: 'application/pdf' });
+          if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+            await navigator.share({
+              files: [file],
+              title: String(event.data.title || 'Hasil Pemindaian QRMA-999'),
+              text: String(event.data.text || ''),
+            });
+          } else {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fname;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+          }
+        })().catch(() => {});
       }
     };
     window.addEventListener('message', onMessage);

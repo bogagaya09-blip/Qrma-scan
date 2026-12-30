@@ -97,7 +97,9 @@ public class QrmaUsbBridge {
         registerReceivers();
         if (webView != null) {
             webView.addJavascriptInterface(this, "QrmaNativeUsb");
-            webView.addJavascriptInterface(new NativeExitBridge(activity), "Android");
+            NativeExitBridge exitBridge = new NativeExitBridge(activity, this);
+            webView.addJavascriptInterface(exitBridge, "Android");
+            webView.addJavascriptInterface(exitBridge, "AndroidInterface");
         }
         // Try auto-connect immediately if QRMA-999 is already plugged in
         autoConnectInternal();
@@ -105,24 +107,50 @@ public class QrmaUsbBridge {
 
     public static class NativeExitBridge {
         private final Activity activity;
+        private final QrmaUsbBridge usbBridge;
 
-        NativeExitBridge(Activity activity) {
+        NativeExitBridge(Activity activity, QrmaUsbBridge usbBridge) {
             this.activity = activity;
+            this.usbBridge = usbBridge;
+        }
+
+        private void closeAppNow() {
+            try {
+                if (usbBridge != null) {
+                    usbBridge.disconnect();
+                }
+            } catch (Exception ignored) {
+            }
+            activity.runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        activity.finishAndRemoveTask();
+                    } else {
+                        activity.finishAffinity();
+                    }
+                } catch (Exception e) {
+                    try {
+                        activity.finishAffinity();
+                    } catch (Exception ignored) {
+                        activity.finish();
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
         public void exitApp() {
-            activity.runOnUiThread(() -> activity.finishAffinity());
+            closeAppNow();
         }
 
         @JavascriptInterface
         public void closeApp() {
-            activity.runOnUiThread(() -> activity.finishAffinity());
+            closeAppNow();
         }
 
         @JavascriptInterface
         public void finish() {
-            activity.runOnUiThread(() -> activity.finishAffinity());
+            closeAppNow();
         }
     }
 
