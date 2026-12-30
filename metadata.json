@@ -1,0 +1,6 @@
+{
+  "name": "VDX Analyzer - Cardiac Scan",
+  "description": "Aplikasi visualisasi organ 3D dan pemindaian QRMA-999 dengan fungsi keluar dan penutupan aplikasi yang aman.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
