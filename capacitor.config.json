@@ -1,6 +1,6 @@
 {
   "appId": "com.vdx.qrmascan",
-  "appName": "VDX-QRMA scan",
+  "appName": "VDX - QRMA",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

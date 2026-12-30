@@ -112,20 +112,20 @@ if (fs.existsSync(srcResDir)) {
   console.log('Copied custom Android launcher icons successfully');
 }
 
-// 6. Ensure Android app_name & activity title are exactly "VDX-QRMA scan"
+// 6. Ensure Android app_name & activity title are exactly "VDX - QRMA"
 const stringsPath = 'android/app/src/main/res/values/strings.xml';
 if (fs.existsSync(stringsPath)) {
   let stringsXml = fs.readFileSync(stringsPath, 'utf8');
   stringsXml = stringsXml.replace(
     /<string name="app_name">[^<]*<\/string>/,
-    '<string name="app_name">VDX-QRMA scan</string>'
+    '<string name="app_name">VDX - QRMA</string>'
   );
   stringsXml = stringsXml.replace(
     /<string name="title_activity_main">[^<]*<\/string>/,
-    '<string name="title_activity_main">VDX-QRMA scan</string>'
+    '<string name="title_activity_main">VDX - QRMA</string>'
   );
   fs.writeFileSync(stringsPath, stringsXml, 'utf8');
-  console.log('Updated strings.xml app_name to VDX-QRMA scan');
+  console.log('Updated strings.xml app_name to VDX - QRMA');
 }
 
-console.log('Patched Android project with QrmaUsbBridge, QrmaFileBridge, icons, and VDX-QRMA scan name successfully');
+console.log('Patched Android project with QrmaUsbBridge, QrmaFileBridge, icons, and VDX - QRMA name successfully');

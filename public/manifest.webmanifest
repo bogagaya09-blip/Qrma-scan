@@ -1,6 +1,6 @@
 {
-  "name": "VDX-QRMA scan",
-  "short_name": "VDX-QRMA scan",
+  "name": "VDX - QRMA",
+  "short_name": "VDX - QRMA",
   "description": "Aplikasi visualisasi organ 3D dan pemindaian QRMA-999 melalui USB OTG.",
   "start_url": "/",
   "display": "fullscreen",

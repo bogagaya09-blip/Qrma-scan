@@ -78,11 +78,11 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk VDX-QRMA-scan-debug.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "VDX - QRMA.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VDX-QRMA-scan-APK
-          path: VDX-QRMA-scan-debug.apk
+          name: VDX-QRMA-APK
+          path: "VDX - QRMA.apk"
           retention-days: 30

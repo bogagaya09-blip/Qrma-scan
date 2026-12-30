@@ -17,6 +17,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import java.util.HashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -35,6 +37,7 @@ public class QrmaUsbBridge {
     private final UsbManager usbManager;
     private final Object lock = new Object();
     private final AtomicBoolean reading = new AtomicBoolean(false);
+    private final ExecutorService writeExecutor = Executors.newSingleThreadExecutor();
 
     private UsbDevice currentDevice;
     private UsbDeviceConnection connection;
@@ -176,6 +179,10 @@ public class QrmaUsbBridge {
 
     public void destroy() {
         closeConnection("");
+        try {
+            writeExecutor.shutdownNow();
+        } catch (Exception ignored) {
+        }
         if (receiverRegistered) {
             try {
                 activity.unregisterReceiver(usbReceiver);
@@ -409,7 +416,21 @@ public class QrmaUsbBridge {
         if (connected) return true;
         UsbDevice dev = findTargetDevice();
         if (dev == null) {
-            lastError = "QRMA-999 (VID 5608:0808) tidak terdeteksi di OTG. Pastikan kabel OTG & alat menyala.";
+            StringBuilder found = new StringBuilder();
+            if (usbManager != null) {
+                HashMap<String, UsbDevice> map = usbManager.getDeviceList();
+                if (map != null && !map.isEmpty()) {
+                    for (UsbDevice d : map.values()) {
+                        if (found.length() > 0) found.append(", ");
+                        found.append(String.format("%04x:%04x", d.getVendorId(), d.getProductId()));
+                    }
+                }
+            }
+            if (found.length() > 0) {
+                lastError = "QRMA-999 (5608:0808) tidak cocok. Perangkat USB terdeteksi: " + found;
+            } else {
+                lastError = "QRMA-999 (5608:0808) tidak terdeteksi di OTG. Pastikan kabel OTG & daya alat menyala.";
+            }
             return false;
         }
         connectDevice(dev);
@@ -418,13 +439,12 @@ public class QrmaUsbBridge {
 
     @JavascriptInterface
     public void disconnect() {
-        sendHex("0100030000000000");
+        sendHexNow("0100030000000000");
         closeConnection("");
         lastError = "";
     }
 
-    @JavascriptInterface
-    public boolean sendHex(String hex) {
+    private boolean sendHexNow(String hex) {
         if (hex == null || hex.length() < 16) return false;
         UsbDeviceConnection conn;
         UsbEndpoint out;
@@ -445,6 +465,17 @@ public class QrmaUsbBridge {
         try {
             int sent = conn.bulkTransfer(out, data, data.length, 150);
             return sent > 0;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public boolean sendHex(String hex) {
+        if (hex == null || hex.length() < 16 || !connected) return false;
+        try {
+            writeExecutor.execute(() -> sendHexNow(hex));
+            return true;
         } catch (Exception ex) {
             return false;
         }
