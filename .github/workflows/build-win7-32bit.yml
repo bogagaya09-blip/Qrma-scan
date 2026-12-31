@@ -1,0 +1,134 @@
+name: Build Windows 7 (32-bit) App
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win7-ia32:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Prepare standalone app bundle
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "public/VDX-ANALYZER.html")) {
+            throw "public/VDX-ANALYZER.html tidak ditemukan!"
+          }
+          New-Item -ItemType Directory -Force -Path "desktop-win7/app" | Out-Null
+          Copy-Item -Force "public/VDX-ANALYZER.html" "desktop-win7/app/VDX-ANALYZER.html"
+
+      - name: Generate 256x256 Windows ICO from icon-512.png
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $src = [System.Drawing.Image]::FromFile((Resolve-Path "public/icons/icon-512.png"))
+          $bmp = New-Object System.Drawing.Bitmap 256, 256
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $gfx.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+          $gfx.DrawImage($src, 0, 0, 256, 256)
+          $ms = New-Object System.IO.MemoryStream
+          $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+          $pngBytes = $ms.ToArray()
+          $gfx.Dispose(); $bmp.Dispose(); $src.Dispose(); $ms.Dispose()
+
+          $outPath = (Resolve-Path "desktop-win7").Path + "\icon.ico"
+          $fs = [System.IO.File]::Create($outPath)
+          $bw = New-Object System.IO.BinaryWriter($fs)
+          # ICONDIR: reserved(0), type(1=icon), count(1)
+          $bw.Write([uint16]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]1)
+          # ICONDIRENTRY: 256x256 stored as 0,0
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]32)
+          $bw.Write([uint32]$pngBytes.Length)
+          $bw.Write([uint32]22)
+          $bw.Write($pngBytes)
+          $bw.Close()
+          $fs.Close()
+          Get-Item $outPath | Select-Object Name, Length
+
+      - name: Install Electron 22 (last release supporting Windows 7 32-bit)
+        working-directory: desktop-win7
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows 7 32-bit Setup & Portable ZIP
+        working-directory: desktop-win7
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis zip --ia32 --publish never
+
+      - name: Collect build outputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release-win7" | Out-Null
+          $files = Get-ChildItem "desktop-win7/dist-win7" -File | Where-Object { $_.Extension -in ".exe", ".zip" }
+          if (-not $files) {
+            throw "Tidak ada file .exe atau .zip hasil build!"
+          }
+          foreach ($f in $files) {
+            Copy-Item -Force $f.FullName "release-win7/$($f.Name)"
+          }
+          Get-ChildItem "release-win7" | Format-Table Name, Length
+
+      - name: Upload Windows 7 32-bit Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VDX-QRMA-Win7-32bit
+          path: release-win7/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Windows 7 32-bit binaries to GitHub Releases
+        id: publish_win7
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view win7-latest >/dev/null 2>&1; then
+            gh release upload win7-latest release-win7/* --clobber
+            gh release edit win7-latest \
+              --title "VDX - QRMA (Windows 7 32-bit)" \
+              --notes "Versi desktop offline untuk Windows 7 SP1 (32-bit & 64-bit) menggunakan Electron 22.3.27. Pilih Setup.exe untuk instalasi atau Portable.zip (ekstrak lalu jalankan VDX - QRMA.exe)." \
+              || true
+          else
+            gh release create win7-latest release-win7/* \
+              --target "${{ github.sha }}" \
+              --title "VDX - QRMA (Windows 7 32-bit)" \
+              --notes "Versi desktop offline untuk Windows 7 SP1 (32-bit & 64-bit) menggunakan Electron 22.3.27. Pilih Setup.exe untuk instalasi atau Portable.zip (ekstrak lalu jalankan VDX - QRMA.exe)."
+          fi
+
+      - name: Write download summary
+        if: always()
+        shell: bash
+        run: |
+          echo "## VDX - QRMA Windows 7 (32-bit)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Engine: Electron 22.3.27 (Chromium 108, rilis resmi terakhir untuk Windows 7 SP1 32-bit)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.publish_win7.outcome }}" = "success" ]; then
+            echo "- **Setup Installer (\`.exe\`):** https://github.com/${{ github.repository }}/releases/download/win7-latest/VDX-QRMA-Win7-32bit-Setup.exe" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Portable (\`.zip\`):** https://github.com/${{ github.repository }}/releases/download/win7-latest/VDX-QRMA-Win7-32bit-Portable.zip" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Unduh dari bagian **Artifacts** di halaman run ini (\`VDX-QRMA-Win7-32bit\`)." >> "$GITHUB_STEP_SUMMARY"
+          fi

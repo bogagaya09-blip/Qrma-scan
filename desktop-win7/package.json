@@ -1,0 +1,58 @@
+{
+  "name": "vdx-qrma-win7",
+  "productName": "VDX - QRMA",
+  "version": "1.0.0",
+  "description": "VDX - QRMA Desktop Application (Windows 7 SP1 32-bit compatible via Electron 22)",
+  "author": "VDX - QRMA",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win7": "electron-builder --win nsis zip --ia32"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.vdx.qrma.win7",
+    "productName": "VDX - QRMA",
+    "directories": {
+      "output": "dist-win7"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.ico",
+      "app/**/*"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["ia32"]
+        },
+        {
+          "target": "zip",
+          "arch": ["ia32"]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": true,
+      "verifyUpdateCodeSignature": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VDX - QRMA",
+      "artifactName": "VDX-QRMA-Win7-32bit-Setup.exe"
+    },
+    "zip": {
+      "artifactName": "VDX-QRMA-Win7-32bit-Portable.zip"
+    }
+  }
+}
