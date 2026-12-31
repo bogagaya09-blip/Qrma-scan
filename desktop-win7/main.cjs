@@ -5,10 +5,14 @@ const fs = require('fs');
 const { app, BrowserWindow, dialog, ipcMain, protocol, session } = require('electron');
 
 // Electron 22.3.27 is the final official Electron release supporting Windows 7 SP1 (32-bit ia32).
+// Avoid ignore-gpu-blocklist so broken Win7 WDDM 1.1 / Intel HD 2000 drivers don't stutter or hang;
+// Chromium will use hardware D3D11 when supported and fall back cleanly to optimized software rasterization.
 app.commandLine.appendSwitch('disable-gpu-sandbox');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
+app.commandLine.appendSwitch('disable-smooth-scrolling');
 app.commandLine.appendSwitch('enable-webgl');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 // Register secure privileged scheme so navigator.hid, navigator.usb, localStorage,
@@ -59,7 +63,12 @@ function setupAppProtocol() {
       let rel = decodeURIComponent(reqUrl.pathname || '/');
       if (rel === '/' || rel === '/index.html') rel = '/VDX-ANALYZER.html';
       const resolved = path.normalize(path.join(baseDir, rel));
-      if (!resolved.startsWith(baseDir)) {
+      const baseWithSep = baseDir.endsWith(path.sep) ? baseDir : baseDir + path.sep;
+      const isWin = process.platform === 'win32';
+      const resolvedCmp = isWin ? resolved.toLowerCase() : resolved;
+      const baseDirCmp = isWin ? baseDir.toLowerCase() : baseDir;
+      const baseCmp = isWin ? baseWithSep.toLowerCase() : baseWithSep;
+      if (resolvedCmp !== baseDirCmp && !resolvedCmp.startsWith(baseCmp)) {
         callback({ path: htmlPath });
         return;
       }
@@ -145,14 +154,14 @@ function createWindow() {
     minHeight: 580,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: '#07111b',
+    backgroundColor: '#c4efff',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
       webgl: true,
     },
   });

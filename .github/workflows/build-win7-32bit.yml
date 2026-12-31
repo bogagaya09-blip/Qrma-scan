@@ -32,6 +32,9 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path "desktop-win7/app" | Out-Null
           Copy-Item -Force "public/VDX-ANALYZER.html" "desktop-win7/app/VDX-ANALYZER.html"
+          if (Test-Path "public/icons") {
+            Copy-Item -Recurse -Force "public/icons" "desktop-win7/app/icons"
+          }
 
       - name: Generate 256x256 Windows ICO from icon-512.png
         shell: powershell

@@ -228,28 +228,28 @@ export default function App() {
 
   if (isClosed) {
     return (
-      <main className="fixed inset-0 flex items-center justify-center bg-[#07111b] p-5 text-[#e8f6ff]">
-        <div className="w-full max-w-md rounded-md border border-[#7de4ff]/35 bg-[#0b1f2f] p-7 text-center shadow-2xl">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#ff7486]/55 bg-[#6e2234]/45 text-[#ffd6dc]">
+      <main className="fixed inset-0 flex items-center justify-center bg-[#c4efff] p-5 text-[#032541]">
+        <div className="w-full max-w-md rounded-md border border-[#0369a1]/45 bg-gradient-to-b from-[#e0f7ff] to-[#bfeaff] p-7 text-center shadow-xl">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#f87171] bg-[#fee2e2] text-[#b91c1c]">
             <Power className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-[0.14em] text-[#f4fcff] uppercase">
+          <h1 className="text-xl font-extrabold tracking-[0.14em] text-[#021c33] uppercase">
             Aplikasi Ditutup
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-[#a8c8dc]">
+          <p className="mt-2.5 text-sm font-medium leading-relaxed text-[#053459]">
             Sesi VDX - QRMA telah dihentikan dan koneksi USB QRMA-999 telah diputus dengan aman.
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#789cb4]">
+          <p className="mt-2 text-xs font-medium leading-relaxed text-[#0a4269]">
             Jika tab browser tidak tertutup otomatis karena kebijakan keamanan browser, tekan{' '}
-            <strong className="text-[#cde6f5]">Ctrl+W</strong> /{' '}
-            <strong className="text-[#cde6f5]">⌘W</strong> atau tutup tab ini secara manual.
+            <strong className="text-[#021c33]">Ctrl+W</strong> /{' '}
+            <strong className="text-[#021c33]">⌘W</strong> atau tutup tab ini secara manual.
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={handleReopenApp}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded border border-[#84bede]/45 bg-[#0c2234] px-4 py-2.5 text-xs font-semibold tracking-[0.1em] text-[#d8eef9] uppercase transition-colors hover:border-[#7de4ff]/70 hover:bg-[#173a56]"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded border border-[#0e74ae]/40 bg-[#e0f2fe] px-4 py-2.5 text-xs font-semibold tracking-[0.1em] text-[#0c4a6e] uppercase transition-colors hover:border-[#0284c7] hover:bg-[#bae6fd]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Buka Kembali
@@ -257,7 +257,7 @@ export default function App() {
             <button
               type="button"
               onClick={tryCloseHostApp}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded border border-[#ff7486]/70 bg-[#6e2234] px-4 py-2.5 text-xs font-semibold tracking-[0.1em] text-[#fff0f2] uppercase transition-colors hover:bg-[#8c2c42]"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded border border-[#b91c1c] bg-[#dc2626] px-4 py-2.5 text-xs font-semibold tracking-[0.1em] text-white uppercase transition-colors hover:bg-[#b91c1c]"
             >
               <X className="h-3.5 w-3.5" />
               Tutup Tab
@@ -269,7 +269,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#07111b]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#c4efff]">
       <iframe
         key={sessionKey}
         src="/VDX-ANALYZER.html"
