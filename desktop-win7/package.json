@@ -40,7 +40,8 @@
       ],
       "requestedExecutionLevel": "asInvoker",
       "signAndEditExecutable": true,
-      "verifyUpdateCodeSignature": false
+      "verifyUpdateCodeSignature": false,
+      "artifactName": "VDX-QRMA-Win7-32bit-Portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -49,10 +50,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "VDX - QRMA",
-      "artifactName": "VDX-QRMA-Win7-32bit-Setup.exe"
-    },
-    "zip": {
-      "artifactName": "VDX-QRMA-Win7-32bit-Portable.zip"
+      "artifactName": "VDX-QRMA-Win7-32bit-Setup.${ext}"
     }
   }
 }
